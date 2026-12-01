@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <!-- Copied from version.yml by the "Sync version" workflow. Edit version.yml, not this. -->
-  <meta name="tugofwar-version" content="1.0.0">
+  <meta name="tugofwar-version" content="1.1.0">
   <!-- Live updates. Loads first so it can track and shut down everything the app starts. -->
   <script src="js/live-update.js" data-live-update></script>
   <title>Digital Tug of War · retrac.space</title>
@@ -138,9 +138,18 @@
 
   <div class="toasts" id="toasts" aria-live="polite"></div>
 
+  <!-- Shown instead of the game when this account is playing on another device. See js/device-lock.js. -->
+  <section class="device-lock" id="deviceLock" aria-labelledby="deviceLockTitle" hidden>
+    <img class="device-lock__icon" src="assets/favicon.svg" alt="" width="88" height="88">
+    <h1 class="device-lock__title" id="deviceLockTitle">You’re using Digital Tug of War on more than one device</h1>
+    <p class="device-lock__text">You can only use one device at a time. Kick the device you’re using now to play here instead.</p>
+    <button type="button" class="device-lock__kick" id="deviceLockKick">Kick the other device</button>
+  </section>
+
   <script src="js/splash.js" defer></script>
   <script src="js/core.js" defer></script>
   <script src="js/account.js" defer></script>
+  <script src="js/device-lock.js" defer></script>
   <script src="js/sign-in.js" defer></script>
   <script src="js/account-welcome.js" defer></script>
   <script src="js/rope.js" defer></script>

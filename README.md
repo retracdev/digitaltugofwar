@@ -16,6 +16,7 @@ You're put on a team, Red or Blue, as soon as you arrive. Tap your side (or pres
 - **You stay on your team until the rope resets.** Your team is saved in a browser cookie. If you're signed in to a retrac.space account, it's also saved to your account, so you're on the same side on every device.
 - **You can pull even if nobody's on the other side.** Your team just has a big advantage.
 - Pulls faster than 8 a second aren't counted.
+- **One device at a time when you're signed in.** If your account is in use on two devices at once (both on screen and focused), the one you picked up last plays and the other switches to a "You're using Digital Tug of War on more than one device" screen. Its **Kick the other device** button lets you play there instead. Guests aren't limited.
 
 ## Under the hood
 
@@ -27,6 +28,7 @@ The site is plain HTML, CSS and JavaScript with no build step. It's hosted on Gi
 | Pull strength | Counters only count, so a pull can't carry an amount. Instead, each increment gets back its own number, and the strength of pull number *n* comes from a hash of the counter name and *n*. It looks random, but everyone works out the same strength for the same pull, so everyone agrees where the rope is. |
 | Picking teams | Public counter `tugofwar-<week>-r<round>-joins`. Each new player increments it once. The counter hands every caller a different number, and odd and even numbers go to different teams. |
 | Stick figures | Public presence, with one site per side: `tugofwar-red` and `tugofwar-blue`. |
+| One device at a time | Public presence again, with one site per account: `tugofwar-device-<hash of the username>`. Each signed-in tab's display name there is its claim, `<tab>.<claim>` (plus `.k` for a kick), and `online` or `idle` says whether it's focused. The newest claim plays. |
 | Signing in | retrac.space accounts (`get-session` and `/api/auth/token`), the same flow as Simple Soundboard. **Sign in or create account** goes to `accounts.retrac.space/guided-setup` in the same tab, with `assets/social/guided-setup.jpg` as its art. It sends you back with `?signed-in`, and a "You're signed in" popup greets you. |
 | Saving your team | The account cloud save for game `tugofwar`, slot 0: `{ version: 1, round, team, joinedAt }`. |
 
@@ -36,6 +38,7 @@ The site is plain HTML, CSS and JavaScript with no build step. It's hosted on Gi
 | `js/rope.js` | Finds the current round, watches the counters and sends pulls. |
 | `js/team.js` | Your team this round, in a cookie and your cloud save. |
 | `js/presence.js` | Heartbeats and who's online on each side. |
+| `js/device-lock.js` | One device at a time for signed-in players, and the lock screen. |
 | `js/stage.js` | Draws the rope and the stick figures. |
 | `js/app.js` | Wires it all together: scoreboard, pulling, wins, toasts. |
 | `js/account.js`, `js/sign-in.js`, `js/account-welcome.js` | The retrac.space account, sign-in dialog and welcome pill, from Simple Soundboard. |

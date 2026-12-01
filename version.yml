@@ -1,4 +1,4 @@
 # The published version of Digital Tug of War. Open tabs read this every 30 seconds and switch
 # to a newer version in place, without reloading. To publish a change, raise this number.
 # The "Sync version" workflow copies it into <meta name="tugofwar-version"> in index.html.
-version: "1.0.0"
+version: "1.1.0"

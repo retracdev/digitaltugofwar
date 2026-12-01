@@ -4,6 +4,11 @@
 (function () {
   'use strict';
 
+  // This account is playing on another device, so this page shows the lock screen instead of
+  // the game and nothing starts (see js/device-lock.js).
+  const deviceLock = window.TugDeviceLock;
+  if (deviceLock && deviceLock.locked) return;
+
   const core = window.TugCore;
   const account = window.RetracAccount;
   const rope = window.TugRope;
@@ -89,6 +94,8 @@
   // For live updates (js/live-update.js) and the Check for Updates button (js/updates.js).
   window.TugToasts = {
     show({ text, icon, duration, key } = {}) {
+      // A restart for the one-device check is meant to go unnoticed. Failures still show.
+      if (key === 'live-update' && icon === 'success' && deviceLock && deviceLock.takeQuiet()) return;
       toast(String(text || ''), icon === 'success' || icon === 'warning' ? icon : '', {
         duration: Math.max(1000, Number(duration) || 4000),
         key: /^[\w-]+$/.test(key || '') ? key : '',
