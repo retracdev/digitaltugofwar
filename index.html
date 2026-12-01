@@ -1,8 +1,12 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="is-splashing">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <!-- Copied from version.yml by the "Sync version" workflow. Edit version.yml, not this. -->
+  <meta name="tugofwar-version" content="1.0.0">
+  <!-- Live updates. Loads first so it can track and shut down everything the app starts. -->
+  <script src="js/live-update.js" data-live-update></script>
   <title>Digital Tug of War · retrac.space</title>
   <meta name="description" content="A digital social experience. Get a team, then pull. Part of the retrac.space collection.">
   <meta name="theme-color" content="#ffffff">
@@ -15,8 +19,15 @@
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="preload" href="assets/fonts/space-grotesk-latin-variable.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/style.css">
+  <noscript><style>.splash { display: none; } html.is-splashing { overflow: auto; }</style></noscript>
 </head>
 <body>
+  <!-- The loading screen. js/splash.js fills the bar and takes it away. Live updates show it again (data-update-splash). -->
+  <div class="splash" id="splash" data-update-splash role="progressbar" aria-label="Loading Digital Tug of War" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+    <img class="splash__icon" src="assets/favicon.svg" alt="" width="112" height="112">
+    <div class="splash__track"><div class="splash__fill"></div></div>
+  </div>
+
   <!-- The stick figure. Red figures face right; blue ones are mirrored in CSS. Hands are at 48% height, on the rope. -->
   <svg class="sprite" aria-hidden="true" focusable="false">
     <symbol id="stick" viewBox="0 0 60 100">
@@ -108,6 +119,10 @@
 
     <footer class="footer">
       <p>Teams are picked for you, alternating as people arrive. First to 95% wins the round. Each pull moves the rope 0.01–0.10%. Hold for a mega pull: 0.50–1.00%, once every 8 seconds. The rope resets when a team wins, and every Monday at 00:00 UTC.</p>
+      <button type="button" class="footer__update" id="checkUpdates" hidden>
+        <svg class="footer__update-spinner" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>
+        <span id="checkUpdatesLabel">Check for Updates</span>
+      </button>
       <p>Part of the <a href="https://retrac.space" class="wordmark">retrac<span>.space</span></a> collection.</p>
     </footer>
   </div>
@@ -123,6 +138,7 @@
 
   <div class="toasts" id="toasts" aria-live="polite"></div>
 
+  <script src="js/splash.js" defer></script>
   <script src="js/core.js" defer></script>
   <script src="js/account.js" defer></script>
   <script src="js/sign-in.js" defer></script>
@@ -132,5 +148,6 @@
   <script src="js/presence.js" defer></script>
   <script src="js/stage.js" defer></script>
   <script src="js/app.js" defer></script>
+  <script src="js/updates.js" defer></script>
 </body>
 </html>

@@ -39,6 +39,16 @@ The site is plain HTML, CSS and JavaScript with no build step. It's hosted on Gi
 | `js/stage.js` | Draws the rope and the stick figures. |
 | `js/app.js` | Wires it all together: scoreboard, pulling, wins, toasts. |
 | `js/account.js`, `js/sign-in.js`, `js/account-welcome.js` | The retrac.space account, sign-in dialog and welcome pill, from Simple Soundboard. |
+| `js/splash.js` | The loading screen: the icon and a red bar that fills as the page's files load, then finishes over 0.4 to 1 second. |
+| `js/live-update.js`, `js/updates.js` | Live updates and the footer's **Check for Updates** button, from Simple Soundboard. |
+
+### Live updates
+
+Open tabs move to a new version on their own, without reloading. `version.yml` holds the published version. Every 30 seconds (while the tab is visible) `js/live-update.js` reads it, and when it's newer it downloads the new page and its files, shows the loading screen, shuts the old app down and starts the new one in the same tab, then shows an "updated" toast. It waits while you're pulling, signing in or watching a win. **Check for Updates** in the footer does the same restart on demand.
+
+To publish an update, raise the version in `version.yml` and push to `main`. The "Sync version" workflow copies it into `<meta name="tugofwar-version">` in `index.html` (or run `bun run set-version 1.0.1` to set both yourself).
+
+For this to work, every file in `js/` must be wrapped in a function and share things through `window` properties, never top-level `let`, `const` or `class`.
 
 ### Setup on the other retrac.space services
 
@@ -55,6 +65,6 @@ Until then, everything works except account features: teams are saved in the bro
 
 ## Development
 
-Open `index.html` through any static server. The shared APIs only answer `retrac.space` sites, so locally the rope shows "Reconnecting…". `npm test` runs the tests in Node (no dependencies needed).
+Open `index.html` through any static server. The shared APIs only answer `retrac.space` sites, so locally the rope shows "Reconnecting…". `bun run test` runs the tests in Node (no dependencies needed).
 
-The guided sign-in art is drawn in `scripts/templates/guided-setup.html`. After changing it (or the icon), run `npm install` once, then `npm run build:art` to redo `assets/social/guided-setup.jpg`. It uses your installed Chrome or Edge.
+The guided sign-in art is drawn in `scripts/templates/guided-setup.html`. After changing it (or the icon), run `bun install` once, then `bun run build:art` to redo `assets/social/guided-setup.jpg`. It uses your installed Chrome or Edge.

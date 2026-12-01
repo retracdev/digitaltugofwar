@@ -262,7 +262,11 @@
     else if (!dialog.open) window.TugSignIn.open({ stage: screens[state.status] ? state.status : 'error' });
   }
 
-  if (returned) Promise.resolve().then(welcomeBack);
+  // Once the loading screen has gone, so the popup doesn't open over it.
+  if (returned) {
+    const splash = window.TugSplash;
+    (splash ? splash.whenDone : (fn) => Promise.resolve().then(fn))(welcomeBack);
+  }
 
   window.TugSignIn = {
     isOpen: () => dialog.open || done.open,
