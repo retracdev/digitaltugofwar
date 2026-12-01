@@ -9,5 +9,7 @@
 # team the normal way. A name listed under both teams is ignored.
 
 red:
+- retrac
+- jack
 
 blue:
