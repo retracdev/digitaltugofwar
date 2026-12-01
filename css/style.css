@@ -907,3 +907,65 @@ a.signin-button { display: inline-flex; align-items: center; text-decoration: no
     transform: translate(-50%, 0);
   }
 }
+
+/* ---------- Playing on another device (js/device-lock.js) ---------- */
+/* The lock screen covers the game. Everything else on the page stays laid out underneath,
+   but hidden from sight, the keyboard and screen readers. */
+html[data-device-lock] { overflow: hidden; }
+html[data-device-lock] body > :not(.device-lock, .splash, script) { visibility: hidden; }
+
+.device-lock {
+  position: fixed;
+  inset: 0;
+  z-index: 9000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: max(32px, env(safe-area-inset-top)) var(--gutter) max(32px, env(safe-area-inset-bottom));
+  overflow-y: auto;
+  background: var(--bg);
+  text-align: center;
+}
+.device-lock__icon {
+  width: 88px;
+  height: 88px;
+  margin-bottom: 12px;
+  filter: drop-shadow(0 10px 30px rgba(138, 71, 201, 0.28));
+  animation: splash-pop .6s cubic-bezier(.2, 1.4, .4, 1) backwards;
+}
+.device-lock__title {
+  max-width: 22ch;
+  font-size: clamp(1.45rem, 4.5vw, 2rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+  text-wrap: balance;
+  animation: site-in .7s cubic-bezier(.2, .9, .3, 1) .08s backwards;
+}
+.device-lock__text {
+  max-width: 40ch;
+  color: var(--muted);
+  font-size: 1rem;
+  text-wrap: pretty;
+  animation: site-in .7s cubic-bezier(.2, .9, .3, 1) .14s backwards;
+}
+.device-lock__kick {
+  margin-top: 12px;
+  padding: 11px 24px;
+  border: 1.5px solid var(--ink);
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--bg);
+  font-weight: 700;
+  transition: background .15s, color .15s, opacity .15s;
+  animation: site-in .7s cubic-bezier(.2, .9, .3, 1) .2s backwards;
+}
+.device-lock__kick:hover:not(:disabled) { background: var(--bg); color: var(--ink); }
+.device-lock__kick:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
+.device-lock__kick:disabled { cursor: progress; opacity: .7; }
+
+@media (prefers-reduced-motion: reduce) {
+  .device-lock__icon, .device-lock__title, .device-lock__text, .device-lock__kick { animation: none; }
+}
