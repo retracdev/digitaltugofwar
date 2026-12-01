@@ -1,5 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
 const core = require('../js/core.js');
 
 test('rope strength is counted in units of 0.01%, and a win takes a 45% lead', () => {
@@ -93,9 +95,9 @@ test('weeks are ISO weeks that start on Monday 00:00 UTC', () => {
 
 test('counter names are valid for the counters API', () => {
   const name = core.counterName('2026w47', 3, 'wonblue');
-  assert.equal(name, 'tugofwar-2026w47-r3-wonblue');
+  assert.equal(name, 'tugofwar2-2026w47-r3-wonblue');
   assert.match(name, /^[a-zA-Z0-9_-]+$/);
-  assert.equal(core.roundKey('2026w47', 3), '2026w47-r3');
+  assert.equal(core.roundKey('2026w47', 3), 's2-2026w47-r3');
 });
 
 test('a team cookie only counts for its own round', () => {
@@ -126,4 +128,37 @@ test('team tickets alternate, and the first ticket swaps teams every round', () 
   // Any run of tickets splits evenly, however big the crowd.
   const crowd = Array.from({ length: 101 }, (_, i) => core.teamForTicket(i + 1, 7));
   assert.ok(Math.abs(crowd.filter((t) => t === 'red').length - crowd.filter((t) => t === 'blue').length) <= 1);
+});
+
+test('season 2 starts the competition over: nothing from season 1 matches', () => {
+  assert.equal(core.SEASON, 2);
+  assert.ok(core.counterName('2026w49', 0, 'red').startsWith('tugofwar2-'));
+  const key = core.roundKey('2026w49', 0);
+  // A season 1 cookie or cloud save for the same week and round no longer counts.
+  assert.equal(core.parseTeamCookie('tugofwar-team=' + encodeURIComponent('2026w49-r0.red'), 'tugofwar-team', key), null);
+  assert.equal(core.teamFromSave({ version: 1, round: '2026w49-r0', team: 'red', joinedAt: 1 }, key), null);
+});
+
+test('overrides.yml lists usernames for each team', () => {
+  const text = [
+    '# A comment',
+    'red:',
+    '  - retrac',
+    '  - "Jack"   # capitals do not matter',
+    '',
+    "blue: [Ann, 'bo']",
+    'green:',
+    '  - nobody',
+    '',
+  ].join(String.fromCharCode(13, 10)); // Windows line endings work too.
+  const map = core.parseOverrides(text);
+  assert.deepEqual([...map].sort(), [['ann', 'blue'], ['bo', 'blue'], ['jack', 'red'], ['retrac', 'red']]);
+  const lines = (...parts) => parts.join(String.fromCharCode(10));
+  // A name on both teams is left out.
+  assert.equal(core.parseOverrides(lines('red:', '  - sam', 'blue:', '  - SAM')).size, 0);
+  assert.equal(core.parseOverrides('').size, 0);
+  assert.equal(core.parseOverrides(lines('red:', 'blue:')).size, 0);
+  // The real file starts with retrac and jack on Red.
+  const real = core.parseOverrides(fs.readFileSync(path.join(__dirname, '..', 'overrides.yml'), 'utf8'));
+  assert.deepEqual([...real].sort(), [['jack', 'red'], ['retrac', 'red']]);
 });

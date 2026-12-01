@@ -2,9 +2,13 @@
  * The rules of the rope, kept free of the page so they can be tested in Node.
  *
  * Every pull is one increment of a public retrac.space counter. Each team has two counters per
- * round: tugofwar-<week>-r<round>-red for ordinary pulls and tugofwar-<week>-r<round>-redmega
+ * round: tugofwar2-<week>-r<round>-red for ordinary pulls and tugofwar2-<week>-r<round>-redmega
  * for mega pulls (and the same for blue). Counters can only go up and can't be reset, so a
  * fresh round or week simply uses fresh counter names.
+ *
+ * The "2" is the season. Raising SEASON starts the whole competition over: every counter,
+ * round key, team cookie and cloud save from the old season stops matching anything. Season 1
+ * (versions 1.0 and 1.1) used plain "tugofwar-" names; season 2 started with version 1.2.
  *
  * How hard a pull is: counters only count, so a pull can't carry an amount. Instead, every
  * increment gets back its own number (the 1st pull, the 2nd, ...), and the strength of pull
@@ -34,7 +38,9 @@
   const WIN_PERCENT = 95;
   const WIN_LEAD = (WIN_PERCENT - 50) * UNITS_PER_PERCENT; // 4,500 units, so 45%.
   const TEAMS = ['red', 'blue'];
-  const PREFIX = 'tugofwar';
+  // Raise this to reset the competition for everyone (see the note at the top).
+  const SEASON = 2;
+  const PREFIX = 'tugofwar' + (SEASON > 1 ? SEASON : '');
   const DAY_MS = 86400000;
 
   // Monday 00:00 UTC of the week containing `ms`.
@@ -64,8 +70,13 @@
     return team === 'red' ? 'blue' : 'red';
   }
 
+  // Also what team cookies and cloud saves remember, so it carries the season too.
+  function seasonWeek(week) {
+    return 's' + SEASON + '-' + week;
+  }
+
   function roundKey(week, round) {
-    return week + '-r' + round;
+    return seasonWeek(week) + '-r' + round;
   }
 
   // kind is a team's pulls ("red", "blue"), its mega pulls ("redmega", "bluemega"), its win
@@ -199,6 +210,45 @@
     return isTeam(team) ? team : null;
   }
 
+  // ---------- Team overrides ----------
+
+  // Reads overrides.yml: a list of usernames under "red:" and one under "blue:", either as
+  // "- name" lines or inline as [a, b]. Returns a Map of lowercased username -> team. A name
+  // listed under both teams is left out, since it can't be on both.
+  function parseOverrides(text) {
+    const lists = { red: new Set(), blue: new Set() };
+    let section = null;
+    const clean = (value) => value.replace(/\s+#.*$/, '').trim().replace(/^(["'])(.*)\1$/, '$2').trim().toLowerCase();
+    const add = (value) => {
+      const name = clean(value);
+      if (section && name) lists[section].add(name);
+    };
+    String(text || '').split(/\r?\n/).forEach((raw) => {
+      const line = raw.replace(/^\s*#.*$/, '');
+      if (!line.trim()) return;
+      const heading = /^([A-Za-z]+)\s*:\s*(.*)$/.exec(line.trim());
+      if (heading && !/^\s*-/.test(line)) {
+        const name = heading[1].toLowerCase();
+        section = isTeam(name) ? name : null;
+        const rest = heading[2].replace(/\s+#.*$/, '').trim();
+        const inline = /^\[(.*)\]$/.exec(rest);
+        if (inline) inline[1].split(',').forEach(add);
+        else if (rest) add(rest);
+        return;
+      }
+      const item = /^\s*-\s*(.*)$/.exec(line);
+      if (item) add(item[1]);
+    });
+    const result = new Map();
+    lists.red.forEach((name) => {
+      if (!lists.blue.has(name)) result.set(name, 'red');
+    });
+    lists.blue.forEach((name) => {
+      if (!lists.red.has(name)) result.set(name, 'blue');
+    });
+    return result;
+  }
+
   // A cloud save is { version: 1, round, team, joinedAt }. Anything else is ignored.
   function teamFromSave(save, key) {
     if (!save || typeof save !== 'object' || Array.isArray(save) || save.version !== 1) return null;
@@ -216,11 +266,14 @@
     WIN_PERCENT,
     WIN_LEAD,
     TEAMS,
+    SEASON,
+    PREFIX,
     weekStart,
     weekEnd,
     weekKey,
     isTeam,
     otherTeam,
+    seasonWeek,
     roundKey,
     counterName,
     pullUnits,
@@ -233,6 +286,7 @@
     formatUnits,
     parseTeamCookie,
     teamFromSave,
+    parseOverrides,
   };
 
   if (typeof module === 'object' && module.exports) module.exports = api;

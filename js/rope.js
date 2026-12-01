@@ -27,7 +27,7 @@
   const MAX_IN_FLIGHT = 3;
   const MAX_QUEUED = 24;
   const MAX_ROUNDS_SCANNED = 400;
-  const CACHE_PREFIX = 'tugofwar:week:';
+  const CACHE_PREFIX = 'tugofwar:week:'; // Then the season and week, so a new season starts at round 0.
   const MEGA_KEY = 'tugofwar:mega-at';
   const KINDS = ['red', 'blue', 'redmega', 'bluemega'];
 
@@ -110,7 +110,7 @@
 
   function loadCache(forWeek) {
     try {
-      const saved = JSON.parse(localStorage.getItem(CACHE_PREFIX + forWeek));
+      const saved = JSON.parse(localStorage.getItem(CACHE_PREFIX + core.seasonWeek(forWeek)));
       if (saved && Number.isSafeInteger(saved.round) && saved.round >= 0 && Array.isArray(saved.wins)) {
         return { round: saved.round, wins: saved.wins.map((team) => (core.isTeam(team) ? team : null)) };
       }
@@ -125,9 +125,9 @@
       // Only this week matters, so older weeks are tidied away.
       for (let i = localStorage.length - 1; i >= 0; i--) {
         const key = localStorage.key(i);
-        if (key && key.startsWith(CACHE_PREFIX) && key !== CACHE_PREFIX + week) localStorage.removeItem(key);
+        if (key && key.startsWith(CACHE_PREFIX) && key !== CACHE_PREFIX + core.seasonWeek(week)) localStorage.removeItem(key);
       }
-      localStorage.setItem(CACHE_PREFIX + week, JSON.stringify({ round, wins }));
+      localStorage.setItem(CACHE_PREFIX + core.seasonWeek(week), JSON.stringify({ round, wins }));
     } catch (error) {
       // Not essential: without it the next visit just checks from the first round.
     }
