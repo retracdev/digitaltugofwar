@@ -12,6 +12,7 @@ You're put on a team, Red or Blue, as soon as you arrive. Tap your side (or pres
 - **Hold for a mega pull.** Keep holding the click (or <kbd>Space</kbd>) for 1.5 seconds and a ring fills up. When it's full, that's a mega pull: a random 0.50% to 1.00%. Then it takes 8 seconds to recharge.
 - **First to 95% wins the round.** That takes a 45% lead. Then the rope resets and everyone gets a new team.
 - **The rope also resets every week**, on Monday at 00:00 UTC.
+- **Version 1.2 started season 2**, a fresh competition: every round, win and team from before it was wiped.
 - **Teams are picked for you.** New players alternate between Red and Blue, so a crowd arriving at once splits evenly. Which team gets the first player swaps every round.
 - **You stay on your team until the rope resets.** Your team is saved in a browser cookie. If you're signed in to a retrac.space account, it's also saved to your account, so you're on the same side on every device.
 - **You can pull even if nobody's on the other side.** Your team just has a big advantage.
@@ -24,9 +25,10 @@ The site is plain HTML, CSS and JavaScript with no build step. It's hosted on Gi
 
 | What | Service |
 | --- | --- |
-| The rope | Public counters: `tugofwar-<week>-r<round>-red` and `-blue` for pulls, `-redmega` and `-bluemega` for mega pulls. A pull is one increment. Fresh rounds and weeks use fresh counter names, since counters can't be reset. The first visitor to see a win also increments `-wonred` or `-wonblue`, which settles that round for good. |
+| The rope | Public counters: `tugofwar2-<week>-r<round>-red` and `-blue` for pulls, `-redmega` and `-bluemega` for mega pulls. A pull is one increment. Fresh rounds and weeks use fresh counter names, since counters can't be reset. The first visitor to see a win also increments `-wonred` or `-wonblue`, which settles that round for good. |
 | Pull strength | Counters only count, so a pull can't carry an amount. Instead, each increment gets back its own number, and the strength of pull number *n* comes from a hash of the counter name and *n*. It looks random, but everyone works out the same strength for the same pull, so everyone agrees where the rope is. |
-| Picking teams | Public counter `tugofwar-<week>-r<round>-joins`. Each new player increments it once. The counter hands every caller a different number, and odd and even numbers go to different teams. |
+| Seasons | The `2` in `tugofwar2-` is the season (`SEASON` in `js/core.js`). Counters can't be reset, so raising it starts the whole competition over with fresh names. Round keys (in team cookies and cloud saves) carry it as `s2-<week>-r<round>`, so old teams don't carry over. Season 1 used plain `tugofwar-`. |
+| Picking teams | Public counter `tugofwar2-<week>-r<round>-joins`. Each new player increments it once. The counter hands every caller a different number, and odd and even numbers go to different teams. |
 | Stick figures | Public presence, with one site per side: `tugofwar-red` and `tugofwar-blue`. |
 | One device at a time | Public presence again, with one site per account: `tugofwar-device-<hash of the username>`. Each signed-in tab's display name there is its claim, `<tab>.<claim>` (plus `.k` for a kick), and `online` or `idle` says whether it's focused. The newest claim plays. |
 | Signing in | retrac.space accounts (`get-session` and `/api/auth/token`), the same flow as Simple Soundboard. **Sign in or create account** goes to `accounts.retrac.space/guided-setup` in the same tab, with `assets/social/guided-setup.jpg` as its art. It sends you back with `?signed-in`, and a "You're signed in" popup greets you. |

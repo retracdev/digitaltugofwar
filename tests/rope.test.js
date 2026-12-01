@@ -70,7 +70,7 @@ test('a fresh week starts at round 0, even and live', async () => {
   const snap = rope.snapshot();
   assert.equal(snap.status, 'live');
   assert.equal(snap.round, 0);
-  assert.equal(snap.key, WEEK + '-r0');
+  assert.equal(snap.key, core.seasonWeek(WEEK) + '-r0');
   assert.equal(snap.redPercent, 50);
   assert.equal(events.round.length, 1);
 });
@@ -178,7 +178,7 @@ test('the winning pull ends the round and moves everyone to the next', async () 
   assert.equal(snap.round, 1);
   assert.equal(snap.red, 0);
   assert.deepEqual([...snap.wins], ['red']);
-  assert.equal(events.round.at(-1).key, WEEK + '-r1');
+  assert.equal(events.round.at(-1).key, core.seasonWeek(WEEK) + '-r1');
 });
 
 test('a later visit starts from the round this browser already knew', async () => {
@@ -203,7 +203,7 @@ test('each ticket is a fresh number from the round\'s joins counter', async () =
   const first = await rope.ticket();
   const second = await rope.ticket();
   assert.equal(counters.get(name(0, 'joins')), 6);
-  assert.equal(first.key, WEEK + '-r0');
+  assert.equal(first.key, core.seasonWeek(WEEK) + '-r0');
   assert.equal(first.team, 'red'); // Ticket 5.
   assert.equal(second.team, 'blue'); // Ticket 6.
 });

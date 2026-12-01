@@ -9,12 +9,17 @@
  * follows it.
  *
  * Cloud saving is a bonus. If it can't be reached, the cookie still works.
+ *
+ * Team overrides (overrides.yml, read by overrides.js) beat both: a signed-in player listed
+ * there is put on that team every round, and moved to it at once if they're on the other one.
+ * Taken off the list, they keep their team until the round ends.
  */
 (function () {
   'use strict';
 
   const core = window.TugCore;
   const account = window.RetracAccount;
+  const overrides = window.TugOverrides;
   const SAVE_URL = 'https://space-api.retrac-space.workers.dev/v1/games/tugofwar/saves/0';
   const COOKIE = 'tugofwar-team';
   const COOKIE_MAX_AGE = 8 * 86400; // A round never outlives its week.
@@ -34,9 +39,11 @@
   const listeners = new Set();
 
   // Settled: there's a round, and if you have a team for it, `team` already says so. Signed-in
-  // visitors aren't settled until their cloud save has been read (or couldn't be).
+  // visitors aren't settled until their cloud save and the overrides have been read (or
+  // couldn't be).
   function get() {
-    const settled = Boolean(key) && accountKnown && (!username || cloud === 'saved' || cloud === 'unavailable');
+    const settled = Boolean(key) && accountKnown
+      && (!username || ((cloud === 'saved' || cloud === 'unavailable') && overrides.isReady()));
     return { key, team, cloud, username, settled };
   }
 
@@ -121,7 +128,15 @@
         const { token } = await account.fetchToken();
         const saved = core.teamFromSave(await readSave(token), forKey);
         if (forKey !== key || forUser !== username) return;
-        if (saved) {
+        const forced = overrides.teamFor(forUser);
+        if (forced) {
+          // An override beats whatever the account remembers.
+          if (team !== forced) {
+            team = forced;
+            writeCookie(forKey, forced);
+          }
+          if (saved !== forced) await writeSave(token, forKey, forced);
+        } else if (saved) {
           if (saved !== team) {
             team = saved;
             writeCookie(forKey, saved);
@@ -144,10 +159,26 @@
     return chain;
   }
 
+  // Puts an overridden player on their team. True if that changed anything (and was published).
+  function enforce() {
+    const forced = overrides.teamFor(username);
+    if (!key || !forced || team === forced) return false;
+    team = forced;
+    writeCookie(key, forced);
+    publish();
+    sync();
+    return true;
+  }
+
   function setRound(nextKey) {
     if (nextKey === key) return;
     key = nextKey;
     team = nextKey ? readCookie(nextKey) : null;
+    const forced = nextKey ? overrides.teamFor(username) : null;
+    if (forced && team !== forced) {
+      team = forced;
+      writeCookie(nextKey, forced);
+    }
     // Not settled until the account has been asked about this round too.
     if (username && nextKey) cloud = 'syncing';
     publish();
@@ -167,6 +198,7 @@
   // Puts you on a team for the round `forKey`. Does nothing if you already have one.
   function assign(forKey, value) {
     if (!key || forKey !== key || !core.isTeam(value)) return false;
+    if (enforce()) return false;
     recheck();
     if (team) return false;
     team = value;
@@ -190,8 +222,18 @@
     retries = 0;
     clearTimeout(retryTimer);
     cloud = username && key ? 'syncing' : 'off';
+    const forced = key ? overrides.teamFor(username) : null;
+    if (forced && team !== forced) {
+      team = forced;
+      writeCookie(key, forced);
+    }
     publish();
     if (username) sync();
+  });
+
+  // The list changed, or was read for the first time (which can settle a signed-in player).
+  overrides.subscribe(() => {
+    if (!enforce()) publish();
   });
 
   document.addEventListener('visibilitychange', () => {

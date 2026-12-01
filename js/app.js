@@ -16,6 +16,7 @@
   const presence = window.TugPresence;
   const stage = window.TugStage;
   const signIn = window.TugSignIn;
+  const overrides = window.TugOverrides;
 
   const $ = (id) => document.getElementById(id);
   const el = {
@@ -526,7 +527,12 @@
   });
   rope.on('win', celebrate);
 
+  let shownTeam = { key: null, team: null };
   teams.subscribe((state) => {
+    // A team override (overrides.yml) can move you mid-round. That happens quietly: the page
+    // never says a team was overridden.
+    if (state.key && state.key === shownTeam.key && shownTeam.team && state.team !== shownTeam.team) stopCharge();
+    shownTeam = { key: state.key, team: state.team };
     myTeam = state.team;
     presence.setTeam(state.team);
     renderTeam(state);
@@ -559,6 +565,7 @@
   renderRope(rope.snapshot());
   renderPeople();
   account.check();
+  overrides.start();
   rope.start();
   presence.start();
 })();

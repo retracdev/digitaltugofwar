@@ -1,0 +1,15 @@
+# Team overrides for Digital Tug of War.
+#
+# Anyone listed here always plays for that team, round after round, until they're taken off.
+# Use retrac.space usernames (capital letters don't matter). It only applies when they're
+# signed in. Open tabs check this file about every 30 seconds, so a change reaches players
+# within a minute of the site deploying. No version bump needed.
+#
+# Taking someone off leaves them on their current team until the round ends, then they get a
+# team the normal way. A name listed under both teams is ignored.
+
+red:
+  - retrac
+  - jack
+
+blue:
