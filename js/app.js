@@ -70,16 +70,31 @@
 
   // ---------- Toasts ----------
 
-  function toast(text, team) {
+  // kind colors the dot: 'red' or 'blue' for a team, 'success' or 'warning' for live updates.
+  // A key replaces the toast already showing with that key instead of stacking another.
+  function toast(text, kind, options) {
+    const { duration = 4000, key = '' } = options || {};
     if (document.visibilityState !== 'visible') return;
+    if (key) el.toasts.querySelectorAll('[data-key="' + key + '"]').forEach((node) => node.remove());
     while (el.toasts.children.length >= 3) el.toasts.firstElementChild.remove();
     const item = document.createElement('div');
-    item.className = 'toast' + (team ? ' toast--' + team : '');
+    item.className = 'toast' + (kind ? ' toast--' + kind : '');
+    if (key) item.dataset.key = key;
     item.textContent = text;
     el.toasts.append(item);
-    setTimeout(() => item.classList.add('toast--leaving'), 3600);
-    setTimeout(() => item.remove(), 4000);
+    setTimeout(() => item.classList.add('toast--leaving'), duration - 400);
+    setTimeout(() => item.remove(), duration);
   }
+
+  // For live updates (js/live-update.js) and the Check for Updates button (js/updates.js).
+  window.TugToasts = {
+    show({ text, icon, duration, key } = {}) {
+      toast(String(text || ''), icon === 'success' || icon === 'warning' ? icon : '', {
+        duration: Math.max(1000, Number(duration) || 4000),
+        key: /^[\w-]+$/.test(key || '') ? key : '',
+      });
+    },
+  };
 
   // ---------- Your pulls this round ----------
 
