@@ -195,3 +195,29 @@ test('stand-ins pull back hard, but a player who keeps pulling still wins', () =
   // Nobody pulling: the stand-in wins on its own eventually.
   assert.ok(core.botPace(1, 0, 0) > 0);
 });
+
+test('auto clickers are spotted by speed or a machine-steady rhythm, people are not', () => {
+  const every = (gap, count, jitter = () => 0) => {
+    const times = [];
+    let at = 1000;
+    for (let i = 0; i < count; i++) {
+      times.push(at);
+      at += gap + jitter(i);
+    }
+    return times;
+  };
+  // Too many presses in a second.
+  assert.equal(core.looksAutomated(every(40, 25)), true);
+  assert.equal(core.looksAutomated(every(60, 18)), false);
+  // A steady 10 a second for long enough.
+  assert.equal(core.looksAutomated(every(100, 26)), true);
+  assert.equal(core.looksAutomated(every(100, 20)), false);
+  assert.equal(core.looksAutomated(every(100, 26, (i) => (i % 2 ? 2 : -2))), true);
+  // A fast person wanders: 9 or so a second, with gaps 30 ms either way.
+  const human = [0, 25, -20, 30, -10, 15, -30, 5, 20, -25];
+  assert.equal(core.looksAutomated(every(110, 40, (i) => human[i % human.length])), false);
+  // Steady but slow is just someone keeping a beat.
+  assert.equal(core.looksAutomated(every(200, 40)), false);
+  assert.equal(core.looksAutomated([]), false);
+  assert.equal(core.looksAutomated(null), false);
+});

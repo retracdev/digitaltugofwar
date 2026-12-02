@@ -995,6 +995,11 @@ html[data-device-lock] body > :not(.device-lock, .splash, script) { visibility: 
 .device-lock__kick:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
 .device-lock__kick:disabled { cursor: progress; opacity: .7; }
 
+/* The auto clicker popup (js/app.js) uses the lock screen's look, over the game. */
+html[data-auto-click] { overflow: hidden; }
+.auto-click { z-index: 8900; outline: none; }
+.auto-click .device-lock__kick:disabled { cursor: not-allowed; font-variant-numeric: tabular-nums; }
+
 @media (prefers-reduced-motion: reduce) {
   .device-lock__icon, .device-lock__title, .device-lock__text, .device-lock__kick { animation: none; }
 }

@@ -291,6 +291,36 @@
     return rate * botBoost(lead);
   }
 
+  // ---------- Auto clickers ----------
+
+  // Presses are checked as they happen (times in milliseconds, oldest first). Two things give
+  // an auto clicker away: more presses in a second than a hand can manage, or a long run of
+  // fast presses spaced almost exactly the same. People's clicks always wander by more.
+  const AUTO_CLICK = {
+    BURST: 20, // This many presses inside BURST_MS is too fast for a person.
+    BURST_MS: 1000,
+    STEADY_RUN: 25, // Gaps checked for a machine-steady rhythm...
+    STEADY_MAX_GAP_MS: 150, // ...when they average under this (above ~6.7 presses a second)...
+    STEADY_SPREAD_MS: 5, // ...and their standard deviation is under this.
+    KEEP: 40, // How many recent presses are worth keeping.
+  };
+
+  // Is this run of press times an auto clicker? See AUTO_CLICK.
+  function looksAutomated(times) {
+    if (!Array.isArray(times) || times.length < 2) return false;
+    const last = times[times.length - 1];
+    let inBurst = 0;
+    for (let i = times.length - 1; i >= 0 && last - times[i] < AUTO_CLICK.BURST_MS; i--) inBurst++;
+    if (inBurst >= AUTO_CLICK.BURST) return true;
+    if (times.length < AUTO_CLICK.STEADY_RUN + 1) return false;
+    const gaps = [];
+    for (let i = times.length - AUTO_CLICK.STEADY_RUN; i < times.length; i++) gaps.push(times[i] - times[i - 1]);
+    const mean = gaps.reduce((sum, gap) => sum + gap, 0) / gaps.length;
+    if (mean >= AUTO_CLICK.STEADY_MAX_GAP_MS) return false;
+    const spread = Math.sqrt(gaps.reduce((sum, gap) => sum + (gap - mean) ** 2, 0) / gaps.length);
+    return spread < AUTO_CLICK.STEADY_SPREAD_MS;
+  }
+
   // A cloud save is { version: 1, round, team, joinedAt }. Anything else is ignored.
   function teamFromSave(save, key) {
     if (!save || typeof save !== 'object' || Array.isArray(save) || save.version !== 1) return null;
@@ -333,6 +363,8 @@
     botCrewSize,
     botBoost,
     botPace,
+    AUTO_CLICK,
+    looksAutomated,
   };
 
   if (typeof module === 'object' && module.exports) module.exports = api;

@@ -43,6 +43,8 @@
     saveNote: $('saveNote'),
     celebrate: $('celebrate'),
     toasts: $('toasts'),
+    autoClick: $('autoClick'),
+    autoClickContinue: $('autoClickContinue'),
   };
 
   const TEAM_NAMES = { red: 'Team Red', blue: 'Team Blue' };
@@ -397,8 +399,68 @@
     charge.frame = requestAnimationFrame(stepCharge);
   }
 
-  function press(source, clientX, clientY) {
-    if (!myTeam) return;
+  // ---------- Auto clickers ----------
+
+  // Presses that come too fast, or too evenly, to be by hand (see core.looksAutomated), or
+  // that a script made up, put up a popup that stops pulling. Its Continue button waits a few
+  // seconds, so an auto clicker left running over it can't just click it away.
+  const AUTO_CLICK_WAIT_S = 3;
+  let pressTimes = [];
+  let autoClickOpen = false;
+  let autoClickTimer = null;
+
+  // Notes a press. Returns false if it's an auto clicker's, and then shows the popup.
+  function checkPress(trusted) {
+    if (autoClickOpen) return false;
+    pressTimes.push(performance.now());
+    if (pressTimes.length > core.AUTO_CLICK.KEEP) pressTimes = pressTimes.slice(-core.AUTO_CLICK.KEEP);
+    if (trusted && !core.looksAutomated(pressTimes)) return true;
+    showAutoClick();
+    return false;
+  }
+
+  function showAutoClick() {
+    if (!el.autoClick || autoClickOpen) return;
+    autoClickOpen = true;
+    stopCharge();
+    pressTimes = [];
+    document.documentElement.dataset.autoClick = 'open';
+    el.autoClick.hidden = false;
+    el.autoClick.focus({ preventScroll: true });
+    const button = el.autoClickContinue;
+    let left = AUTO_CLICK_WAIT_S;
+    button.disabled = true;
+    button.textContent = 'Continue (' + left + ')';
+    clearInterval(autoClickTimer);
+    autoClickTimer = setInterval(() => {
+      left -= 1;
+      if (left > 0) {
+        button.textContent = 'Continue (' + left + ')';
+        return;
+      }
+      clearInterval(autoClickTimer);
+      button.disabled = false;
+      button.textContent = 'Continue';
+      button.focus({ preventScroll: true });
+    }, 1000);
+  }
+
+  function hideAutoClick() {
+    clearInterval(autoClickTimer);
+    autoClickOpen = false;
+    pressTimes = [];
+    delete document.documentElement.dataset.autoClick;
+    el.autoClick.hidden = true;
+  }
+
+  if (el.autoClickContinue) {
+    el.autoClickContinue.addEventListener('click', () => {
+      if (!el.autoClickContinue.disabled) hideAutoClick();
+    });
+  }
+
+  function press(source, clientX, clientY, trusted) {
+    if (!myTeam || !checkPress(trusted)) return;
     stopCharge();
     const point = pointFor(clientX, clientY);
     pull(point);
@@ -460,7 +522,7 @@
       try {
         half.setPointerCapture(event.pointerId);
       } catch (error) { /* Not essential. */ }
-      press('pointer', event.clientX, event.clientY);
+      press('pointer', event.clientX, event.clientY, event.isTrusted);
     });
     half.addEventListener('contextmenu', (event) => {
       // A long press on a phone shouldn't open a menu in the middle of a charge.
@@ -475,9 +537,9 @@
   document.addEventListener('keydown', (event) => {
     if (event.key !== ' ' && event.key !== 'Enter') return;
     if (!myTeam || event.altKey || event.ctrlKey || event.metaKey) return;
-    if (signIn.isOpen() || event.target.closest('button, a, input, textarea, select, dialog')) return;
+    if (autoClickOpen || signIn.isOpen() || event.target.closest('button, a, input, textarea, select, dialog')) return;
     event.preventDefault();
-    if (!event.repeat) press('key:' + event.key);
+    if (!event.repeat) press('key:' + event.key, undefined, undefined, event.isTrusted);
   });
   document.addEventListener('keyup', (event) => release('key:' + event.key));
   window.addEventListener('blur', stopCharge);
