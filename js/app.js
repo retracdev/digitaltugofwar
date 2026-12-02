@@ -24,10 +24,9 @@
     connection: $('connection'),
     connectionLabel: $('connectionLabel'),
     accountButton: $('accountButton'),
-    redPct: $('redPct'),
-    bluePct: $('bluePct'),
-    redMeta: $('redMeta'),
-    blueMeta: $('blueMeta'),
+    accountKicker: $('accountKicker'),
+    accountLabel: $('accountLabel'),
+    pct: { red: $('redPct'), blue: $('bluePct') },
     bar: $('bar'),
     barRed: $('barRed'),
     scoreStatus: $('scoreStatus'),
@@ -133,12 +132,47 @@
 
   // ---------- The scoreboard ----------
 
+  // The percentages are <number-flow> elements (js/vendor/number-flow.js), which roll each
+  // digit to its new value. If that file didn't load they're plain text instead.
+  const flows = core.TEAMS.every((team) => typeof el.pct[team].update === 'function');
+  if (flows) {
+    core.TEAMS.forEach((team) => {
+      const flow = el.pct[team];
+      flow.format = { minimumFractionDigits: 1, maximumFractionDigits: 1 };
+      flow.numberSuffix = '%';
+      flow.update(50);
+    });
+  }
+
+  function showPercent(team, value) {
+    const node = el.pct[team];
+    node.setAttribute('aria-label', (team === 'red' ? 'Red ' : 'Blue ') + percent(value));
+    if (!flows) node.textContent = percent(value);
+    else if (node.value !== value) node.update(value);
+  }
+
+  function showTally(won) {
+    if (!won.red && !won.blue) {
+      el.tally.textContent = 'No wins yet';
+      el.tally.title = 'No wins yet this week';
+      return;
+    }
+    const count = (team) => {
+      const node = document.createElement('span');
+      node.className = 'scoreboard__wins scoreboard__wins--' + team;
+      node.textContent = won[team];
+      return node;
+    };
+    el.tally.replaceChildren('Wins ', count('red'), '–', count('blue'));
+    el.tally.title = 'Wins this week: Red ' + won.red + ', Blue ' + won.blue;
+  }
+
   function renderRope(snap) {
     const red = snap.redPercent;
     // Rounded once, so the two sides always add up to exactly 100%.
     const shown = Math.round(red * 10) / 10;
-    el.redPct.textContent = percent(shown);
-    el.bluePct.textContent = percent(100 - shown);
+    showPercent('red', shown);
+    showPercent('blue', Math.round((100 - shown) * 10) / 10);
     el.barRed.style.width = red + '%';
     el.bar.setAttribute('aria-valuenow', red.toFixed(1));
     el.bar.setAttribute('aria-valuetext', 'Red ' + percent(shown) + ', Blue ' + percent(100 - shown));
@@ -161,9 +195,7 @@
     snap.wins.forEach((team) => {
       if (team) won[team]++;
     });
-    el.tally.textContent = won.red || won.blue
-      ? 'This week: Red ' + won.red + ' · Blue ' + won.blue
-      : 'No wins yet this week';
+    showTally(won);
     el.reset.textContent = 'Resets in ' + untilReset(snap.endsAt);
 
     el.connection.dataset.state = snap.status;
@@ -274,8 +306,9 @@
       lists[team] = list;
     });
     stage.setPeople(lists);
-    el.redMeta.textContent = plural(lists.red.length, 'on the rope', 'on the rope');
-    el.blueMeta.textContent = plural(lists.blue.length, 'on the rope', 'on the rope');
+    core.TEAMS.forEach((team) => {
+      el.pct[team].title = TEAM_NAMES[team] + ': ' + plural(lists[team].length, 'on the rope', 'on the rope');
+    });
   }
 
   // Tells you when someone grabs the rope or lets go. The first list is just a starting point.
@@ -489,19 +522,21 @@
     signIn.open({ trigger, stage: state.status === 'incomplete' || state.status === 'action' ? state.status : 'confirm' });
   }
 
+  // The scoreboard's right side: your username, or a nudge to sign in and choose one.
   function renderAccount(state) {
     const button = el.accountButton;
-    if (state.status === 'authenticated') {
-      button.textContent = state.username;
-      button.dataset.state = 'signed-in';
-      button.title = 'Signed in with retrac.space';
-    } else {
-      button.textContent = state.status === 'action' ? 'Account needs attention'
-        : state.status === 'incomplete' ? 'Finish your account' : 'Sign in';
-      button.dataset.state = 'guest';
-      button.title = '';
-    }
-    button.hidden = state.status === 'unknown';
+    const [kicker, label, title] = state.status === 'authenticated'
+      ? ['Playing as', state.username, 'Signed in with retrac.space. Opens your account.']
+      : state.status === 'action' ? ['Your account', 'Needs attention', '']
+        : state.status === 'incomplete' ? ['Almost there', 'Finish your account', '']
+          : state.status === 'unknown' ? ['Account', 'Checking…', '']
+            : ['Choose a username', 'Sign in', 'Sign in to put your username on your stick figure'];
+    el.accountKicker.textContent = kicker;
+    el.accountLabel.textContent = label;
+    button.title = title;
+    button.dataset.state = state.status === 'authenticated' ? 'signed-in'
+      : state.status === 'unknown' ? 'unknown' : 'guest';
+    button.disabled = state.status === 'unknown';
   }
 
   el.accountButton.addEventListener('click', () => {
