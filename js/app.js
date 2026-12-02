@@ -17,6 +17,7 @@
   const stage = window.TugStage;
   const signIn = window.TugSignIn;
   const overrides = window.TugOverrides;
+  const bots = window.TugBots;
 
   const $ = (id) => document.getElementById(id);
   const el = {
@@ -568,4 +569,5 @@
   overrides.start();
   rope.start();
   presence.start();
+  bots.start();
 })();

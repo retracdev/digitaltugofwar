@@ -207,3 +207,21 @@ test('each ticket is a fresh number from the round\'s joins counter', async () =
   assert.equal(first.team, 'red'); // Ticket 5.
   assert.equal(second.team, 'blue'); // Ticket 6.
 });
+
+test('a stand-in\'s pull counts on the rope, but not as yours and not against your limits', async () => {
+  const { rope, counters, events, settle } = setup();
+  rope.start();
+  await settle();
+  assert.equal(rope.pullFor('blue', false), true);
+  assert.equal(rope.pullFor('blue', true), true);
+  await settle();
+  assert.equal(counters.get(name(0, 'blue')), 1);
+  assert.equal(counters.get(name(0, 'bluemega')), 1);
+  const snap = rope.snapshot();
+  assert.equal(snap.blue, core.pullUnits(name(0, 'blue'), 1) + core.pullUnits(name(0, 'bluemega'), 1));
+  assert.equal(snap.mine.blue, 0);
+  assert.equal(snap.counted.blue, 0);
+  assert.equal(events.pulled.length, 0);
+  assert.equal(rope.megaReady(), true);
+  assert.equal(Array.from({ length: 8 }, () => rope.pull('red')).filter(Boolean).length, 8);
+});

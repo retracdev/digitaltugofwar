@@ -249,6 +249,48 @@
     return result;
   }
 
+  // ---------- Stand-ins ----------
+
+  // When one side has players and the other has nobody, js/bots.js fills the empty side with
+  // stand-ins that pull back. These are their rules, tuned so they put up a fight but a
+  // player who keeps pulling still wins (alone, at about 7 pulls a second, in around 3
+  // minutes).
+  const BOT = {
+    MAX: 3, // Never more than this many on a side.
+    BASE_RATE: 1.4, // Pulls a second from the first stand-in, whatever the players do.
+    EXTRA_RATE: 0.6, // More for each stand-in after the first.
+    FOLLOW: 0.2, // Plus this share of the players' own pulls a second.
+    MAX_RATE: 4, // The most from the first stand-in...
+    EXTRA_MAX_RATE: 1.5, // ...and more for each one after it.
+    MEGA_EVERY_MS: [12000, 20000], // Each stand-in's mega pulls are this far apart.
+    BEHIND_AT: -30, // Losing by this many percent (players 15% from winning): dig in...
+    BEHIND_BOOST: 1.3,
+    AHEAD_AT: 20, // ...and winning by this many: ease off.
+    AHEAD_EASE: 0.6,
+  };
+
+  // How many stand-ins face `players` people: about one for every two, at least one.
+  function botCrewSize(players) {
+    const people = Math.max(1, Math.floor(Number(players) || 0));
+    return Math.min(BOT.MAX, Math.max(1, Math.round(people / 2)));
+  }
+
+  // How hard stand-ins pull given their lead, in percent (negative when they're behind).
+  function botBoost(lead) {
+    const value = Number(lead) || 0;
+    if (value <= BOT.BEHIND_AT) return BOT.BEHIND_BOOST;
+    if (value >= BOT.AHEAD_AT) return BOT.AHEAD_EASE;
+    return 1;
+  }
+
+  // Ordinary pulls a second for a crew of `bots`, given the players' pulls a second.
+  function botPace(bots, playerRate, lead) {
+    const extra = Math.max(0, Math.floor(Number(bots) || 1) - 1);
+    const follow = BOT.FOLLOW * Math.max(0, Number(playerRate) || 0);
+    const rate = Math.min(BOT.MAX_RATE + extra * BOT.EXTRA_MAX_RATE, BOT.BASE_RATE + extra * BOT.EXTRA_RATE + follow);
+    return rate * botBoost(lead);
+  }
+
   // A cloud save is { version: 1, round, team, joinedAt }. Anything else is ignored.
   function teamFromSave(save, key) {
     if (!save || typeof save !== 'object' || Array.isArray(save) || save.version !== 1) return null;
@@ -287,6 +329,10 @@
     parseTeamCookie,
     teamFromSave,
     parseOverrides,
+    BOT,
+    botCrewSize,
+    botBoost,
+    botPace,
   };
 
   if (typeof module === 'object' && module.exports) module.exports = api;
