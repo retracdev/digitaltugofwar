@@ -379,6 +379,30 @@
     return true;
   }
 
+  // A pull for a stand-in (js/bots.js). It goes straight to the counter, outside this tab's
+  // queue, speed limit and mega cooldown, and isn't counted as yours, so the page sees it
+  // arrive like anyone else's pull.
+  const MAX_PULLS_FOR_IN_FLIGHT = 4;
+  let pullsForInFlight = 0;
+  function pullFor(team, mega) {
+    if (!core.isTeam(team) || round === null || status === 'loading') return false;
+    if (pullsForInFlight >= MAX_PULLS_FOR_IN_FLIGHT) return false;
+    const kind = mega ? team + 'mega' : team;
+    const started = generation;
+    pullsForInFlight++;
+    call('increment', core.counterName(week, round, kind))
+      .then((number) => {
+        if (started !== generation) return;
+        confirmed[kind] = Math.max(confirmed[kind], number);
+        if (!evaluate(null)) emit('change', snapshot());
+      })
+      .catch(() => { /* Lost, like any pull can be. */ })
+      .finally(() => {
+        pullsForInFlight--;
+      });
+    return true;
+  }
+
   // Takes the next team ticket for the current round. Resolves to { key, team }.
   async function ticket() {
     if (round === null) throw new Error('No round yet');
@@ -404,6 +428,7 @@
     pull,
     megaPull,
     megaReady,
+    pullFor,
     ticket,
     snapshot,
     on(type, listener) {

@@ -162,3 +162,36 @@ test('overrides.yml lists usernames for each team', () => {
   const real = core.parseOverrides(fs.readFileSync(path.join(__dirname, '..', 'overrides.yml'), 'utf8'));
   assert.deepEqual([...real].sort(), [['jack', 'red'], ['retrac', 'red']]);
 });
+
+test('stand-ins: about one for every two players, at least one, at most three', () => {
+  assert.equal(core.botCrewSize(0), 1);
+  assert.equal(core.botCrewSize(1), 1);
+  assert.equal(core.botCrewSize(2), 1);
+  assert.equal(core.botCrewSize(3), 2);
+  assert.equal(core.botCrewSize(4), 2);
+  assert.equal(core.botCrewSize(5), 3);
+  assert.equal(core.botCrewSize(40), core.BOT.MAX);
+});
+
+test('stand-ins pull back hard, but a player who keeps pulling still wins', () => {
+  // Their pace follows the players', within limits, and digs in near the end.
+  assert.equal(core.botPace(1, 0, 0), core.BOT.BASE_RATE);
+  assert.ok(core.botPace(1, 7, 0) > core.botPace(1, 0, 0));
+  assert.equal(core.botPace(1, 1000, 0), core.BOT.MAX_RATE);
+  assert.ok(core.botPace(2, 0, 0) > core.botPace(1, 0, 0));
+  assert.ok(core.botPace(1, 7, -35) > core.botPace(1, 7, 0));
+  assert.ok(core.botPace(1, 7, 25) < core.botPace(1, 7, 0));
+
+  // One player at 7 pulls a second plus every mega pull, against one stand-in dug in:
+  // the player still gains on the rope, so they get there.
+  const pull = core.EXPECTED_PULL_UNITS;
+  const mega = core.EXPECTED_MEGA_UNITS;
+  const player = 7 * pull + mega / (core.MEGA_COOLDOWN_MS / 1000 + core.MEGA_HOLD_MS / 1000);
+  const stand = core.botPace(1, 7, -40) * pull
+    + (mega * core.botBoost(-40)) / ((core.BOT.MEGA_EVERY_MS[0] + core.BOT.MEGA_EVERY_MS[1]) / 2000);
+  const net = player - stand;
+  assert.ok(net > 0);
+  assert.ok(core.WIN_LEAD / net < 5 * 60, 'a win within five minutes');
+  // Nobody pulling: the stand-in wins on its own eventually.
+  assert.ok(core.botPace(1, 0, 0) > 0);
+});
