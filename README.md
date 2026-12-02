@@ -17,7 +17,7 @@ You're put on a team, Red or Blue, as soon as you arrive. Tap your side (or pres
 - **You stay on your team until the rope resets.** Your team is saved in a browser cookie. If you're signed in to a retrac.space account, it's also saved to your account, so you're on the same side on every device.
 - **You can pull even if nobody's on the other side.** Your team just has a big advantage.
 - Pulls faster than 8 a second aren't counted.
-- **No auto clickers.** Pressing more than 20 times in a second, or fast and at almost exactly the same rhythm for 25 presses in a row, shows a "You can't use an auto clicker" popup that stops pulling. Its **Continue** button unlocks after 3 seconds.
+- **No auto clickers.** Pressing more than 20 times in a second, or fast and at almost exactly the same rhythm for 25 presses in a row, restarts the game into a "You can't use an auto clicker" screen (with the loading screen, like the one-device check). Its **Continue** button unlocks after 3 seconds and restarts back into the game.
 - **One device at a time when you're signed in.** If your account is in use on two devices at once (both on screen and focused), the one you picked up last plays and the other switches to a "You're using Digital Tug of War on more than one device" screen. Its **Kick the other device** button lets you play there instead. Guests aren't limited.
 
 ## Under the hood
@@ -42,6 +42,7 @@ The site is plain HTML, CSS and JavaScript with no build step. It's hosted on Gi
 | `js/team.js` | Your team this round, in a cookie and your cloud save. |
 | `js/presence.js` | Heartbeats and who's online on each side. |
 | `js/device-lock.js` | One device at a time for signed-in players, and the lock screen. |
+| `js/auto-click.js` | The auto clicker screen, and the restarts into and out of it. The detection rules are `core.looksAutomated`. |
 | `js/stage.js` | Draws the rope and the stick figures. |
 | `js/app.js` | Wires it all together: scoreboard, pulling, wins, toasts. |
 | `js/vendor/number-flow.js` | [NumberFlow](https://number-flow.barvian.me) 0.6.2, bundled into one file. It's the `<number-flow>` element that rolls the scoreboard's percentages to each new value. |

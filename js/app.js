@@ -9,6 +9,10 @@
   const deviceLock = window.TugDeviceLock;
   if (deviceLock && deviceLock.locked) return;
 
+  // Likewise for the auto clicker screen (see js/auto-click.js).
+  const autoClick = window.TugAutoClick;
+  if (autoClick && autoClick.locked) return;
+
   const core = window.TugCore;
   const account = window.RetracAccount;
   const rope = window.TugRope;
@@ -43,8 +47,6 @@
     saveNote: $('saveNote'),
     celebrate: $('celebrate'),
     toasts: $('toasts'),
-    autoClick: $('autoClick'),
-    autoClickContinue: $('autoClickContinue'),
   };
 
   const TEAM_NAMES = { red: 'Team Red', blue: 'Team Blue' };
@@ -402,61 +404,19 @@
   // ---------- Auto clickers ----------
 
   // Presses that come too fast, or too evenly, to be by hand (see core.looksAutomated), or
-  // that a script made up, put up a popup that stops pulling. Its Continue button waits a few
-  // seconds, so an auto clicker left running over it can't just click it away.
-  const AUTO_CLICK_WAIT_S = 3;
+  // that a script made up, restart the app into the auto clicker screen (js/auto-click.js).
   let pressTimes = [];
-  let autoClickOpen = false;
-  let autoClickTimer = null;
 
-  // Notes a press. Returns false if it's an auto clicker's, and then shows the popup.
+  // Notes a press. Returns false if it mustn't pull.
   function checkPress(trusted) {
-    if (autoClickOpen) return false;
+    if (autoClick && autoClick.blocked) return false;
     pressTimes.push(performance.now());
     if (pressTimes.length > core.AUTO_CLICK.KEEP) pressTimes = pressTimes.slice(-core.AUTO_CLICK.KEEP);
     if (trusted && !core.looksAutomated(pressTimes)) return true;
-    showAutoClick();
-    return false;
-  }
-
-  function showAutoClick() {
-    if (!el.autoClick || autoClickOpen) return;
-    autoClickOpen = true;
+    pressTimes = [];
     stopCharge();
-    pressTimes = [];
-    document.documentElement.dataset.autoClick = 'open';
-    el.autoClick.hidden = false;
-    el.autoClick.focus({ preventScroll: true });
-    const button = el.autoClickContinue;
-    let left = AUTO_CLICK_WAIT_S;
-    button.disabled = true;
-    button.textContent = 'Continue (' + left + ')';
-    clearInterval(autoClickTimer);
-    autoClickTimer = setInterval(() => {
-      left -= 1;
-      if (left > 0) {
-        button.textContent = 'Continue (' + left + ')';
-        return;
-      }
-      clearInterval(autoClickTimer);
-      button.disabled = false;
-      button.textContent = 'Continue';
-      button.focus({ preventScroll: true });
-    }, 1000);
-  }
-
-  function hideAutoClick() {
-    clearInterval(autoClickTimer);
-    autoClickOpen = false;
-    pressTimes = [];
-    delete document.documentElement.dataset.autoClick;
-    el.autoClick.hidden = true;
-  }
-
-  if (el.autoClickContinue) {
-    el.autoClickContinue.addEventListener('click', () => {
-      if (!el.autoClickContinue.disabled) hideAutoClick();
-    });
+    if (autoClick) autoClick.trip();
+    return false;
   }
 
   function press(source, clientX, clientY, trusted) {
@@ -537,7 +497,7 @@
   document.addEventListener('keydown', (event) => {
     if (event.key !== ' ' && event.key !== 'Enter') return;
     if (!myTeam || event.altKey || event.ctrlKey || event.metaKey) return;
-    if (autoClickOpen || signIn.isOpen() || event.target.closest('button, a, input, textarea, select, dialog')) return;
+    if ((autoClick && autoClick.blocked) || signIn.isOpen() || event.target.closest('button, a, input, textarea, select, dialog')) return;
     event.preventDefault();
     if (!event.repeat) press('key:' + event.key, undefined, undefined, event.isTrusted);
   });
