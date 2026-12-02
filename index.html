@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <!-- Copied from version.yml by the "Sync version" workflow. Edit version.yml, not this. -->
-  <meta name="tugofwar-version" content="1.4">
+  <meta name="tugofwar-version" content="1.4.1">
   <!-- Live updates. Loads first so it can track and shut down everything the app starts. -->
   <script src="js/live-update.js" data-live-update></script>
   <title>Digital Tug of War · retrac.space</title>
@@ -147,6 +147,14 @@
     <h1 class="device-lock__title" id="deviceLockTitle">You’re using Digital Tug of War on more than one device</h1>
     <p class="device-lock__text">You can only use one device at a time. Kick the device you’re using now to play here instead.</p>
     <button type="button" class="device-lock__kick" id="deviceLockKick">Kick the other device</button>
+  </section>
+
+  <!-- Shown when pulls come too fast or too evenly to be by hand. See "Auto clickers" in js/app.js. -->
+  <section class="device-lock auto-click" id="autoClick" role="alertdialog" aria-modal="true" aria-labelledby="autoClickTitle" aria-describedby="autoClickText" tabindex="-1" hidden>
+    <img class="device-lock__icon" src="assets/favicon.svg" alt="" width="88" height="88">
+    <h1 class="device-lock__title" id="autoClickTitle">You can’t use an auto clicker</h1>
+    <p class="device-lock__text" id="autoClickText">You were pulling faster or more evenly than a person can. Turn off any auto clicker and pull by hand to keep playing.</p>
+    <button type="button" class="device-lock__kick" id="autoClickContinue">Continue</button>
   </section>
 
   <script src="js/splash.js" defer></script>

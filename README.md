@@ -17,6 +17,7 @@ You're put on a team, Red or Blue, as soon as you arrive. Tap your side (or pres
 - **You stay on your team until the rope resets.** Your team is saved in a browser cookie. If you're signed in to a retrac.space account, it's also saved to your account, so you're on the same side on every device.
 - **You can pull even if nobody's on the other side.** Your team just has a big advantage.
 - Pulls faster than 8 a second aren't counted.
+- **No auto clickers.** Pressing more than 20 times in a second, or fast and at almost exactly the same rhythm for 25 presses in a row, shows a "You can't use an auto clicker" popup that stops pulling. Its **Continue** button unlocks after 3 seconds.
 - **One device at a time when you're signed in.** If your account is in use on two devices at once (both on screen and focused), the one you picked up last plays and the other switches to a "You're using Digital Tug of War on more than one device" screen. Its **Kick the other device** button lets you play there instead. Guests aren't limited.
 
 ## Under the hood
