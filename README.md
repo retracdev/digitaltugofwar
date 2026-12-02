@@ -4,7 +4,7 @@ Tug of war, online! 🚩 A digital social experience, part of the [retrac.space]
 
 Visit it at [tugofwar.retrac.space](https://tugofwar.retrac.space).
 
-You're put on a team, Red or Blue, as soon as you arrive. Tap your side (or press <kbd>Space</kbd>) to pull. Everyone online shows up as a stick figure on their team's side of the rope, with their retrac.space username on their name tag, or an anonymous animal if they're not signed in. The percentages at the top show who has the rope.
+You're put on a team, Red or Blue, as soon as you arrive. Tap your side (or press <kbd>Space</kbd>) to pull. Everyone online shows up as a stick figure on their team's side of the rope, with their retrac.space username on their name tag, or an anonymous animal if they're not signed in. The scoreboard pill at the top shows who has the rope in the middle, the round, this week's wins and when the rope resets on the left, and your username (or a button to sign in and choose one) on the right.
 
 ## How it works
 
@@ -43,6 +43,7 @@ The site is plain HTML, CSS and JavaScript with no build step. It's hosted on Gi
 | `js/device-lock.js` | One device at a time for signed-in players, and the lock screen. |
 | `js/stage.js` | Draws the rope and the stick figures. |
 | `js/app.js` | Wires it all together: scoreboard, pulling, wins, toasts. |
+| `js/vendor/number-flow.js` | [NumberFlow](https://number-flow.barvian.me) 0.6.2, bundled into one file. It's the `<number-flow>` element that rolls the scoreboard's percentages to each new value. |
 | `js/account.js`, `js/sign-in.js`, `js/account-welcome.js` | The retrac.space account, sign-in dialog and welcome pill, from Simple Soundboard. |
 | `js/splash.js` | The loading screen: the icon and a red bar that fills as the page's files load, then finishes over 0.4 to 1 second. |
 | `js/live-update.js`, `js/updates.js` | Live updates and the footer's **Check for Updates** button, from Simple Soundboard. |
