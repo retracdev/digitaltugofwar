@@ -35,6 +35,7 @@ function setup({ players = [{ name: 'retrac', status: 'online' }] } = {}) {
     on: (type, fn) => listeners.round.add(fn),
   };
   const online = new Map(); // visitorId -> name
+  const idle = new Set(); // visitorIds of people who are idle
   let animals = 0;
   const document = {
     visibilityState: 'visible',
@@ -64,9 +65,10 @@ function setup({ players = [{ name: 'retrac', status: 'online' }] } = {}) {
         online.delete(body.visitorId);
         return { ok: true, json: async () => ({}) };
       }
-      return { ok: true, json: async () => ({ count: online.size, users: [...online.values()].map((n) => ({ displayName: n })) }) };
+      return { ok: true, json: async () => ({ count: online.size, users: listed().map((p) => ({ displayName: p.name, status: p.status })) }) };
     },
   };
+  const listed = () => [...online].map(([id, name]) => ({ name, status: idle.has(id) ? 'idle' : 'online', anonymous: true }));
   vm.runInNewContext(source, context);
   const flush = () => new Promise((r) => setImmediate(r)).then(() => new Promise((r) => setImmediate(r)));
   // Moves the clock forward, running timers as they come due, and keeps "blue" in step with
@@ -81,12 +83,12 @@ function setup({ players = [{ name: 'retrac', status: 'online' }] } = {}) {
       if (due.every) due.at += due.every; else timers.shift();
       due.fn();
       await flush();
-      people.blue = [...online.values()].map((name) => ({ name, status: 'online', anonymous: true }));
+      people.blue = listed();
     }
     now = end;
   }
   window.TugBots.start();
-  return { advance, online, pulls, people, document, listeners };
+  return { advance, online, idle, pulls, people, document, listeners };
 }
 
 test('a stand-in joins the empty side 2.2 to 3 seconds in, and starts pulling', async () => {
@@ -101,10 +103,30 @@ test('a stand-in joins the empty side 2.2 to 3 seconds in, and starts pulling', 
 
 test('three players on one side get two stand-ins', async () => {
   const t = setup({ players: [
-    { name: 'retrac', status: 'online' }, { name: 'zed', status: 'online' }, { name: 'yan', status: 'idle' },
+    { name: 'retrac', status: 'online' }, { name: 'zed', status: 'online' }, { name: 'yan', status: 'online' },
   ] });
   await t.advance(15000);
   assert.equal(t.online.size, 2);
+});
+
+test('idle teammates do not count toward how many stand-ins there are', async () => {
+  const t = setup({ players: [
+    { name: 'retrac', status: 'online' }, { name: 'jack', status: 'idle' }, { name: 'yan', status: 'idle' },
+  ] });
+  await t.advance(15000);
+  assert.equal(t.online.size, 1);
+});
+
+test('a side with only idle people counts as empty', async () => {
+  const t = setup({ players: [{ name: 'retrac', status: 'online' }, { name: 'jack', status: 'idle' }] });
+  t.online.set('tortoise', 'Anonymous Tortoise');
+  t.idle.add('tortoise');
+  await t.advance(5000);
+  assert.equal(t.online.size, 2); // The tortoise and a stand-in.
+  // The tortoise comes back and starts pulling: the stand-in lets go.
+  t.idle.delete('tortoise');
+  await t.advance(8000);
+  assert.deepEqual([...t.online.values()], ['Anonymous Tortoise']);
 });
 
 test('only the first online player by name hosts', async () => {

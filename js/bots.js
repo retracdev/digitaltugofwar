@@ -1,16 +1,17 @@
 /*
- * Stand-ins: when one side has players and the other side has nobody, the empty side gets
- * pulled by stand-ins. Nothing on the page says so. Each one is an ordinary anonymous visitor
- * on that side's presence site (so it gets an animal name like everyone else) and pulls the
- * real counters, so every player sees the same rope. The rules for how hard they pull are
- * in core.js (BOT, botCrewSize, botPace).
+ * Stand-ins: when one side has active players and the other side has nobody active (nobody
+ * at all, or only idle people), the other side gets pulled by stand-ins. Nothing on the page
+ * says so. Each one is an ordinary anonymous visitor on that side's presence site (so it gets
+ * an animal name like everyone else) and pulls the real counters, so every player sees the
+ * same rope. Idle people don't count on either side: they're still shown, but they aren't
+ * pulling. The rules for how hard stand-ins pull are in core.js (BOT, botCrewSize, botPace).
  *
  *   - Who hosts: one tab runs the whole crew. It's the visible, active tab of the player who
  *     comes first by name among the side's online players. Other tabs just see the stand-ins
  *     as people on the other side, so they never start a crew of their own.
  *   - When: 2.2 to 3 seconds after the other side is found empty. More stand-ins join a few
  *     seconds apart as more players arrive (about one for every two players, up to three).
- *   - Leaving: they let go as soon as a real player shows up on their side, when the round
+ *   - Leaving: they let go as soon as a real player is active on their side, when the round
  *     ends, or when the host goes idle (tab hidden, or no input and no pulls from their side
  *     for a minute). If another player on that side is still active, their tab takes over,
  *     with the same 2.2 to 3 second wait.
@@ -199,7 +200,7 @@
     try {
       // A fresh look, in case someone just joined that side.
       const list = await send(API + '/online/' + SITE_PREFIX + team, { method: 'GET' });
-      if (!list || !Array.isArray(list.users) || list.users.length) {
+      if (!list || !Array.isArray(list.users) || list.users.some(isActive)) {
         backoffUntil = Date.now() + between(BACKOFF_MS);
         return;
       }
@@ -220,6 +221,13 @@
 
   // ---------- Deciding ----------
 
+  // Someone on screen and focused. Idle people (tab hidden or in the background) aren't pulling,
+  // so a side of only idle people counts as empty. Presence lists use "status", and a missing
+  // status means online.
+  function isActive(person) {
+    return Boolean(person) && (person.status === undefined || person.status === 'online');
+  }
+
   // Whether this tab may run a crew right now, and against whom. Null when it may not.
   function situation() {
     const mine = teams.get();
@@ -235,7 +243,7 @@
     const self = (people.self || '').toLowerCase();
     const online = people[team].filter((person) => person.status === 'online').map((person) => person.name.toLowerCase());
     const leader = Boolean(self) && online.includes(self) && online.slice().sort()[0] === self;
-    return { key: mine.key, team, botTeam: core.otherTeam(team), players: Math.max(1, people[team].length), leader };
+    return { key: mine.key, team, botTeam: core.otherTeam(team), players: Math.max(1, online.length), leader };
   }
 
   function check() {
@@ -270,7 +278,7 @@
         else crew.departed.delete(name);
       });
       const named = crew.bots.every((bot) => bot.name);
-      const strangers = people[crew.team].filter((person) => !ours.has(person.name.toLowerCase()));
+      const strangers = people[crew.team].filter((person) => isActive(person) && !ours.has(person.name.toLowerCase()));
       if (named && strangers.length) {
         if (!strangerSince) strangerSince = now;
         else if (now - strangerSince >= STRANGER_GRACE_MS) {
@@ -288,7 +296,7 @@
       return;
     }
 
-    const empty = ready && people[ready.botTeam].length === 0;
+    const empty = ready && !people[ready.botTeam].some(isActive);
     if (!ready || !ready.leader || !empty || now < backoffUntil || hostElsewhere()) {
       cancelSpawn();
       return;
